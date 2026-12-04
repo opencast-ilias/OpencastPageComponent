@@ -90,11 +90,6 @@ class ilOpencastPageComponentPluginGUI extends ilPageComponentPluginGUI
         $this->translator = new Translator($this->plugin, $this->container->translator());
         $this->ui_integration = $this->container->uiIntegration($this->plugin);
 
-        $main_opencast_js_path = $this->opencast_plugin->getDirectory() . '/js/opencast/dist/index.js';
-        if (file_exists($main_opencast_js_path)) {
-            $this->dic->ui()->mainTemplate()->addJavaScript($main_opencast_js_path);
-        }
-
         $this->legacy_container = $this->container->legacy();
 
         $this->event_repository = $this->container[EventAPIRepository::class];
@@ -196,8 +191,23 @@ class ilOpencastPageComponentPluginGUI extends ilPageComponentPluginGUI
         );
     }
 
+    /**
+     * The main Opencast JS bundle is only needed on the screens of this plugin (inserting and editing an element).
+     * It also bundles the Paella player including its global stylesheets (e.g. `svg { pointer-events: none; }`),
+     * which break other content on the page, such as the trigger areas of interactive images, see #60.
+     * Therefore it must not be added when the element is rendered in getElementHTML().
+     */
+    private function addOpencastJavaScript(): void
+    {
+        $main_opencast_js_path = $this->opencast_plugin->getDirectory() . '/js/opencast/dist/index.js';
+        if (file_exists($main_opencast_js_path)) {
+            $this->main_tpl->addJavaScript($main_opencast_js_path);
+        }
+    }
+
     public function executeCommand(): void
     {
+        $this->addOpencastJavaScript();
         try {
             $this->dic->ctrl()->getNextClass();
             $cmd = $this->dic->ctrl()->getCmd();
